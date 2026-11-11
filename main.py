@@ -43,4 +43,30 @@ def create_book(book: BookCreate):
     books.append(book_data)
     return book_data
 
+@app.put("/books/{book_id}")
+def update_book(book_id: int, book: BookCreate):
+    book_data = book.model_dump()
+    for book in books:
+        if book["id"] == book_id:
+            book["id"] = book_id
+            book["title"] = book_data["title"]
+            book["author"] = book_data["author"]
+            book["total_pages"] = book_data["total_pages"]
+            return book
+    else:
+        raise HTTPException(
+            status_code = 404,
+            detail="This book doesn't exist"
+        )
 
+@app.delete("/books/{book_id}")
+def delete_book(book_id: int):
+    for book in books:
+        if book["id"] == book_id:
+            books.remove(book)
+            return "Book has been deleted"
+    else:
+        raise HTTPException(
+            status_code = 404,
+            detail="This book doesn't exist"
+        )
