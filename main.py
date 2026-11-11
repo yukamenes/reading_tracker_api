@@ -46,13 +46,12 @@ def create_book(book: BookCreate):
 @app.put("/books/{book_id}")
 def update_book(book_id: int, book: BookCreate):
     book_data = book.model_dump()
-    for book in books:
-        if book["id"] == book_id:
-            book["id"] = book_id
-            book["title"] = book_data["title"]
-            book["author"] = book_data["author"]
-            book["total_pages"] = book_data["total_pages"]
-            return book
+    for existing_book in books:
+        if existing_book["id"] == book_id:
+            existing_book["title"] = book_data["title"]
+            existing_book["author"] = book_data["author"]
+            existing_book["total_pages"] = book_data["total_pages"]
+            return existing_book
     else:
         raise HTTPException(
             status_code = 404,
