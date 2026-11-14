@@ -1,5 +1,11 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from sqlalchemy.orm import Session
+from sqlalchemy import select
 from pydantic import BaseModel, Field
+from database import Base, engine, get_db
+import models
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title = "READING TRACKER API")
 
@@ -20,8 +26,9 @@ def health():
     return {"status": "healthy"}
 
 @app.get("/books")
-def get_books():
-    return books
+def get_books(db: Session = Depends(get_db)):
+    books = db.scalars(select(models.Book)).all()
+    return books 
 
 @app.get("/books/{book_id}")
 def get_book(book_id: int):
