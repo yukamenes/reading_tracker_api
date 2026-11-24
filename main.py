@@ -1,21 +1,14 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from pydantic import BaseModel, Field
 from database import Base, engine, get_db
-import models
+from models import Book
+from schemas import BookCreate, BookResponse
+from handle_error import get_object_from_db_or_404
 
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title = "READING TRACKER API")
-
-class BookCreate(BaseModel):
-    title: str
-    author: str
-    total_pages: int = Field(gt = 0, description="The total_pages must be greater than zero")
-
-books = []
-unique_id = 0
 
 @app.get("/")
 def index():
@@ -25,54 +18,42 @@ def index():
 def health():
     return {"status": "healthy"}
 
-@app.get("/books")
+@app.get("/books", response_model=list[BookResponse])
 def get_books(db: Session = Depends(get_db)):
-    books = db.scalars(select(models.Book)).all()
+    books = db.scalars(select(Book)).all()
     return books 
 
-@app.get("/books/{book_id}")
-def get_book(book_id: int):
-    for book in books:
-        if book["id"] == book_id:
-            return book
-    else:
-        raise HTTPException(
-            status_code = 404,
-            detail="This book doesn't exist"
-        )
+@app.get("/books/{book_id}", response_model = BookResponse)
+def get_book(book_id: int, db: Session = Depends(get_db)):
+    book = get_object_from_db_or_404(db, Book, book_id)
+    return book
 
-@app.post("/books")
-def create_book(book: BookCreate):
-    global unique_id
-    unique_id += 1
-    book_data = book.model_dump() #!! Дозволяє перетворити екземпляр Pydantic-моделі на звичайний Python-словник.
-    book_data["id"] = unique_id
-    books.append(book_data)
-    return book_data
+@app.post("/books", response_model = BookResponse)
+def create_book(book: BookCreate, db: Session = Depends(get_db)):
+    new_book = Book(**book.model_dump())
+    db.add(new_book)
+    db.commit()
+    db.refresh(new_book)
 
-@app.put("/books/{book_id}")
-def update_book(book_id: int, book: BookCreate):
+    return new_book
+    
+@app.put("/books/{book_id}", response_model = BookResponse)
+def update_book(book_id: int, book: BookCreate, db: Session = Depends(get_db)):
+    book_from_db = get_object_from_db_or_404(db, Book, book_id)
+
     book_data = book.model_dump()
-    for existing_book in books:
-        if existing_book["id"] == book_id:
-            existing_book["title"] = book_data["title"]
-            existing_book["author"] = book_data["author"]
-            existing_book["total_pages"] = book_data["total_pages"]
-            return existing_book
-    else:
-        raise HTTPException(
-            status_code = 404,
-            detail="This book doesn't exist"
-        )
+    for key, value in book_data.items():
+        setattr(book_from_db, key, value)
+
+    db.commit()
+    db.refresh(book_from_db)
+
+    return book_from_db
 
 @app.delete("/books/{book_id}")
-def delete_book(book_id: int):
-    for book in books:
-        if book["id"] == book_id:
-            books.remove(book)
-            return "Book has been deleted"
-    else:
-        raise HTTPException(
-            status_code = 404,
-            detail="This book doesn't exist"
-        )
+def delete_book(book_id: int, db: Session = Depends(get_db)):
+    book_from_db = get_object_from_db_or_404(db, Book, book_id)
+
+    db.delete(book_from_db)
+    db.commit()
+    return {"message": "The book was successfuly deleted!"}
