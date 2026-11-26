@@ -1,4 +1,4 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 
 def get_object_from_db_or_404(db, 
                               model,
@@ -7,7 +7,7 @@ def get_object_from_db_or_404(db,
     object_from_db = db.get(model, object_id)
     if object_from_db is None:
         raise HTTPException(
-            status_code = 404,
+            status_code = status.HTTP_404_NOT_FOUND,
             detail="Object doesn't exist"
         )
     return object_from_db
