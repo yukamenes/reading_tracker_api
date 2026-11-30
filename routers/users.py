@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from database import get_db
 from models import User
-from schemas import UserCreate, UserResponse, UserLogin
-from security import hash_password, verify_password
+from schemas import UserCreate, UserResponse, UserLogin, Token
+from security import hash_password, verify_password, create_access_token
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -34,7 +34,7 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/login", 
-             response_model=UserResponse, 
+             response_model=Token, 
              status_code=status.HTTP_200_OK)
 
 def login(user: UserLogin, db: Session = Depends(get_db)):
@@ -49,6 +49,11 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
                 status_code = status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password"
             )
-    return check_user_by_email
- 
+    data = {"sub": str(check_user_by_email.id)}
+    token = create_access_token(data)
+    return {
+            "access_token": token,
+            "token_type": "bearer"
+    }
+
     
