@@ -11,3 +11,5 @@ def get_object_from_db_or_404(db,
             detail="Object doesn't exist"
         )
     return object_from_db
+
+
