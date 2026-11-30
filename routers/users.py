@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from database import get_db
 from models import User
-from schemas import UserCreate, UserResponse
-from security import hash_password
+from schemas import UserCreate, UserResponse, UserLogin
+from security import hash_password, verify_password
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -31,4 +31,24 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
     db.refresh(new_user)
 
     return new_user
+
+
+@router.post("/login", 
+             response_model=UserResponse, 
+             status_code=status.HTTP_200_OK)
+
+def login(user: UserLogin, db: Session = Depends(get_db)):
+    check_user_by_email = db.scalar(select(User).where(User.email == user.email))
+    if check_user_by_email is None:
+        raise HTTPException(
+            status_code = status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+    if not verify_password(user.password, check_user_by_email.password_hash):
+        raise HTTPException(
+                status_code = status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid email or password"
+            )
+    return check_user_by_email
+ 
     
