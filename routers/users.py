@@ -4,7 +4,10 @@ from sqlalchemy import select
 from database import get_db
 from models import User
 from schemas import UserCreate, UserResponse, UserLogin, Token
-from security import hash_password, verify_password, create_access_token
+from security import (hash_password, 
+                      verify_password, 
+                      create_access_token,
+                      get_current_user)
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -56,4 +59,7 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
             "token_type": "bearer"
     }
 
-    
+
+@router.get("/me", response_model=UserResponse)
+def read_users_me(current_user: User = Depends(get_current_user)):
+    return current_user

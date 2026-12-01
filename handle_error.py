@@ -12,4 +12,10 @@ def get_object_from_db_or_404(db,
         )
     return object_from_db
 
+def raise_http_exception_401():
+    raise HTTPException(
+        status_code=401,
+        detail="Unauthorized"
+    )
+
 
