@@ -18,4 +18,10 @@ def raise_http_exception_401():
         detail="Unauthorized"
     )
 
+def raise_not_found_error_404():
+    raise HTTPException(
+        status_code=404,
+        detail="Not Found"
+    )
+
 

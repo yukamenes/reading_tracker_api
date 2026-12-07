@@ -7,6 +7,12 @@ class BookCreate(BaseModel):
     total_pages: int = Field(gt = 0, 
                              description="""The total_pages must be 
                              greater than zero""")
+
+class BookUpdate(BaseModel):
+    #!!! Можна передати null або {}
+    title: str | None = Field(default=None, min_length=1)
+    author: str | None = Field(default=None, min_length=1)
+    total_pages: int | None = Field(default=None, gt=0)
     
 class BookResponse(BaseModel):
     id: int
