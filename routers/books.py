@@ -1,4 +1,4 @@
-from fastapi import Depends, status, APIRouter
+from fastapi import Depends, status, APIRouter, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from database import get_db
@@ -15,8 +15,12 @@ router = APIRouter(prefix="/books")
 
 @router.get("", response_model=list[BookResponse])
 def get_books(db: Session = Depends(get_db), 
+              skip: int = Query(default=0, ge = 0),
+              limit: int = Query(default=10, ge = 1, le = 100),
               current_user: User = Depends(get_current_user)):
-    books = db.scalars(select(Book).where(Book.user_id == current_user.id)).all()
+    books = db.scalars(select(Book).where(
+        Book.user_id == current_user.id).order_by(Book.id).offset(skip).limit(limit)
+        ).all()
     return books 
 
 @router.get("/{book_id}", response_model = BookResponse)
