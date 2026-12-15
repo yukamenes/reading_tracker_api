@@ -13,6 +13,8 @@ class Book(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), 
                                         nullable=False)
 
+    description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+
     #user = relationship("User", back_populates="books")
     user: Mapped[User] = relationship(back_populates="books")
 
